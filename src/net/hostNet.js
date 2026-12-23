@@ -59,18 +59,18 @@ export class HostNetwork {
 
   async _init() {
     try {
-      const roomRef = ref(db, this.roomPath);
       const metaRef = ref(db, `${this.roomPath}/meta`);
+      const viewsRef = ref(db, `${this.roomPath}/views`);
       const inboxRef = ref(db, `${this.roomPath}/inbox`);
       const presenceRef = ref(db, `${this.roomPath}/presence`);
 
-      await set(roomRef, {
-        meta: {
-          roomCode: this.roomCode,
-          game: 'wavelength',
-          hostOnline: true,
-          createdAt: Date.now(),
-        },
+      // Preserve inbox so phones arriving before the host are never dropped
+      await remove(viewsRef).catch(() => {});
+      await set(metaRef, {
+        roomCode: this.roomCode,
+        game: 'wavelength',
+        hostOnline: true,
+        createdAt: Date.now(),
       });
 
       onDisconnect(metaRef).update({ hostOnline: false }).catch(() => {});
