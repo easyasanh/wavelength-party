@@ -67,6 +67,7 @@ export class ClientNetwork {
 
     this.destroyed = false;
     this.unsubs = [];
+    this.lastMetaCreatedAt = null;
 
     this._handleVisibility = () => {
       if (document.visibilityState === 'visible' && !this.destroyed) {
@@ -82,7 +83,7 @@ export class ClientNetwork {
 
   async _waitForRoomMeta() {
     const metaRef = ref(db, `${this.roomPath}/meta`);
-    const maxAttempts = this.fromLobby ? 16 : 3;
+    const maxAttempts = this.fromLobby ? 24 : 3;
     for (let i = 0; i < maxAttempts; i++) {
       if (this.destroyed) return false;
       const snap = await get(metaRef);
@@ -120,6 +121,17 @@ export class ClientNetwork {
         }
       });
       this.unsubs.push(unsubConn);
+
+      const metaRef = ref(db, `${this.roomPath}/meta`);
+      const unsubMeta = onValue(metaRef, (mSnap) => {
+        if (this.destroyed) return;
+        const meta = mSnap.val();
+        if (meta?.createdAt && meta.createdAt !== this.lastMetaCreatedAt) {
+          this.lastMetaCreatedAt = meta.createdAt;
+          this._announcePresence();
+        }
+      });
+      this.unsubs.push(unsubMeta);
 
       const viewRef = ref(db, `${this.roomPath}/views/${this.playerId}`);
       const unsubView = onValue(viewRef, (vSnap) => {

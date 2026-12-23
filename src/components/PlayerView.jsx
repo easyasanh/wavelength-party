@@ -106,6 +106,10 @@ export default function PlayerView({
         setView(null);
       },
       onReturnLobby: (msg) => {
+        if (window.location.search.includes('embed=1') || window.parent !== window) {
+          window.parent.postMessage({ type: 'HARIZ_RETURN_LOBBY' }, '*');
+          return;
+        }
         const lobbyUrl = msg?.lobbyUrl || 'https://boardroomarcade.com';
         const rc = msg?.roomCode || cleanRoom;
         const targetUrl = `${lobbyUrl}/?room=${encodeURIComponent(rc)}&pid=${encodeURIComponent(
@@ -252,16 +256,27 @@ export default function PlayerView({
               <>
                 <WifiOff size={40} className="accent-pink" />
                 <p>{t.roomNotFound}</p>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => {
-                    setJoined(false);
-                    setStatus('idle');
-                  }}
-                >
-                  {t.tryAgain}
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => netRef.current?.reconnect()}
+                  >
+                    {t.tryAgain}
+                  </button>
+                  {!fromLobby && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => {
+                        setJoined(false);
+                        setStatus('idle');
+                      }}
+                    >
+                      {lang === 'fr' ? 'Changer de salle' : 'Change Room'}
+                    </button>
+                  )}
+                </div>
               </>
             ) : (
               <>
