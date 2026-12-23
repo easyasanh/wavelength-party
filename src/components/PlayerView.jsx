@@ -194,7 +194,6 @@ export default function PlayerView({
                 maxLength={6}
                 value={roomInput}
                 onChange={(e) => setRoomInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder={t.roomCodePlaceholder}
                 className="input-code"
                 required
               />
@@ -207,7 +206,6 @@ export default function PlayerView({
                 maxLength={20}
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                placeholder={t.namePlaceholder}
                 required
               />
             </div>
@@ -389,7 +387,6 @@ export default function PlayerView({
                     maxLength={80}
                     value={clueInput}
                     onChange={(e) => setClueInput(e.target.value)}
-                    placeholder={t.cluePlaceholder}
                   />
                   <button
                     type="button"
