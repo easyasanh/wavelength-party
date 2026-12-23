@@ -26,7 +26,7 @@ export function saveLang(lang) {
 
 export const STRINGS = {
   en: {
-    brandBadge: 'HARIZ PARTY',
+    brandBadge: 'BOARDROOM ARCADE',
     title: 'WAVELENGTH',
     subtitle: 'Read minds on the spectrum. One Psychic gives a clue — everyone else tunes the dial.',
     hostBtn: 'Host on TV / Screen',
@@ -129,7 +129,7 @@ export const STRINGS = {
     offline: 'Offline',
   },
   fr: {
-    brandBadge: 'HARIZ PARTY',
+    brandBadge: 'BOARDROOM ARCADE',
     title: 'WAVELENGTH',
     subtitle: 'Lisez dans les pensées sur le spectre. Un Médium donne un indice — les autres ajustent le cadran.',
     hostBtn: 'Animer sur TV / Écran',
