@@ -1,4 +1,4 @@
-import { getCardsForDeck } from '../data/spectrums';
+import { drawSpectrumCard } from '../data/spectrums';
 
 export const PLAYER_COLORS = [
   '#ff2d78',
@@ -133,12 +133,8 @@ export function updateSettings(state, patch) {
 }
 
 function drawCard(deckQueue, deckName) {
-  let queue = [...deckQueue];
-  if (queue.length === 0) {
-    queue = shuffle(getCardsForDeck(deckName));
-  }
-  const [card, ...rest] = queue;
-  return { card, nextQueue: rest };
+  const card = drawSpectrumCard(deckName);
+  return { card, nextQueue: [] };
 }
 
 function pickPsychic(players, mode, roundIndex) {
@@ -200,7 +196,6 @@ export function startGame(state) {
     bullseyes: 0,
   }));
 
-  const initialQueue = shuffle(getCardsForDeck(state.settings.deck));
   const baseState = {
     ...state,
     players: freshPlayers,
@@ -209,7 +204,7 @@ export function startGame(state) {
     totalRounds,
   };
 
-  const { round, nextQueue } = buildRound(baseState, 0, initialQueue);
+  const { round, nextQueue } = buildRound(baseState, 0, []);
 
   return {
     ...baseState,
