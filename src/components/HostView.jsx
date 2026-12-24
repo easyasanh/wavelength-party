@@ -166,6 +166,10 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
     if (net) {
       await net.returnAllToLobby(ids);
     }
+    if (window.self !== window.top) {
+      window.parent.postMessage({ type: 'HARIZ_RETURN_LOBBY' }, '*');
+      return;
+    }
     window.location.href = `${LOBBY_URL}/?host=1&room=${encodeURIComponent(roomCode)}&lang=${lang}`;
   };
 
