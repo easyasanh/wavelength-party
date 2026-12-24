@@ -1555,11 +1555,26 @@ html, body, #root {
 
 
 .is-embedded .lang-switch,
+.is-embedded .host-brand > svg,
+.is-embedded .host-brand-title,
+.is-embedded .host-topbar-actions,
 .is-embedded .host-header-left > button,
 .is-embedded .host-topbar-left > button,
 .is-embedded .host-topbar-actions > button[title*="Lobby"],
 .is-embedded .host-topbar-actions > button:last-child,
 .is-embedded .host-header-right .lang-toggle {
+  display: none !important;
+}
+
+.is-embedded .host-topbar {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin-bottom: 0.4rem !important;
+  min-height: 0 !important;
+}
+
+.is-embedded .host-topbar:not(:has(.round-pill)) {
   display: none !important;
 }
 

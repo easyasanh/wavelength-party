@@ -92,7 +92,7 @@ export const STRINGS = {
     roomCodePlaceholder: 'ABCD',
     nameLabel: 'Your Name',
     namePlaceholder: '',
-    colorLabel: 'Your Color',
+    colorLabel: 'Your Colour',
     joinGameBtn: 'Join Room',
     connecting: 'Connecting to room…',
     reconnecting: 'Reconnecting…',

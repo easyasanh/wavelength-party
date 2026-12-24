@@ -33,7 +33,7 @@ export const SPECTRUM_CARDS = [
   { id: 'u26', deck: 'universal', left: { en: 'Sweet', fr: 'Sucré' }, right: { en: 'Savory', fr: 'Salé' } },
   { id: 'u27', deck: 'universal', left: { en: 'Risky', fr: 'Risqué' }, right: { en: 'Safe', fr: 'Sécuritaire' } },
   { id: 'u28', deck: 'universal', left: { en: 'Natural', fr: 'Naturel' }, right: { en: 'Artificial', fr: 'Artificiel' } },
-  { id: 'u29', deck: 'universal', left: { en: 'Work', fr: 'Travail' }, right: { en: 'Vacation', fr: 'Vacances' } },
+  { id: 'u29', deck: 'universal', left: { en: 'Work', fr: 'Travail' }, right: { en: 'Holiday', fr: 'Vacances' } },
   { id: 'u30', deck: 'universal', left: { en: 'Ordinary', fr: 'Ordinaire' }, right: { en: 'Extraordinary', fr: 'Extraordinaire' } },
 
   // ===================== QUIRKY & DEBATES (30) =====================
@@ -92,7 +92,7 @@ export const SPECTRUM_CARDS = [
   { id: 'f21', deck: 'family', left: { en: 'Worst School Subject', fr: 'Pire matière scolaire' }, right: { en: 'Best School Subject', fr: 'Meilleure matière scolaire' } },
   { id: 'f22', deck: 'family', left: { en: 'Camping Essential', fr: 'Essentiel de camping' }, right: { en: 'Hotel Luxury', fr: 'Luxe d’hôtel' } },
   { id: 'f23', deck: 'family', left: { en: 'Quiet Weekend', fr: 'Week-end tranquille' }, right: { en: 'Wild Party', fr: 'Gros party' } },
-  { id: 'f24', deck: 'family', left: { en: 'Good Neighbor', fr: 'Bon voisin' }, right: { en: 'Nightmare Neighbor', fr: 'Voisin d’enfer' } },
+  { id: 'f24', deck: 'family', left: { en: 'Good Neighbour', fr: 'Bon voisin' }, right: { en: 'Nightmare Neighbour', fr: 'Voisin d’enfer' } },
   { id: 'f25', deck: 'family', left: { en: 'Classic Song', fr: 'Chanson classique' }, right: { en: 'Modern Hit', fr: 'Succès moderne' } },
   { id: 'f26', deck: 'family', left: { en: 'Sweet Treat', fr: 'Petite gâterie' }, right: { en: 'Birthday Cake Tier', fr: 'Niveau gâteau de fête' } },
   { id: 'f27', deck: 'family', left: { en: 'Simple Pleasure', fr: 'Petit bonheur simple' }, right: { en: 'Bucket List Moment', fr: 'Rêve d’une vie' } },
