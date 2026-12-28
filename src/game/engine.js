@@ -1,14 +1,14 @@
 import { drawSpectrumCard } from '../data/spectrums';
 
 export const PLAYER_COLORS = [
-  '#ff2d78',
-  '#00e5a0',
-  '#ffb800',
-  '#38bdf8',
-  '#a855f7',
-  '#fb7185',
-  '#34d399',
-  '#f97316',
+  '#e59f3c',
+  '#2ec4b6',
+  '#d64545',
+  '#f27a3a',
+  '#5bc0eb',
+  '#9bc53d',
+  '#e86a92',
+  '#f4d35e',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -41,6 +41,7 @@ export function scoreForDistance(dist) {
 export function createInitialState(roomCode, initialSettings = {}) {
   return {
     roomCode,
+    matchId: null,
     phase: 'LOBBY', // LOBBY | PSYCHIC_CLUE | GUESSING | LEFT_RIGHT | REVEAL | GAME_OVER
     settings: {
       ...DEFAULT_SETTINGS,
@@ -137,22 +138,31 @@ function drawCard(deckQueue, deckName) {
   return { card, nextQueue: [] };
 }
 
-function pickPsychic(players, mode, roundIndex) {
+function pickPsychic(players, mode, turnIndex) {
   if (!players.length) return null;
+  const connected = players.filter((p) => p.connected);
   if (mode === 'teams') {
-    const activeTeam = roundIndex % 2 === 0 ? 'red' : 'blue';
-    const teamMembers = players.filter((p) => p.team === activeTeam);
+    const activeTeam = turnIndex % 2 === 0 ? 'red' : 'blue';
+    const connectedTeam = players.filter((p) => p.team === activeTeam && p.connected);
+    const teamMembers = connectedTeam.length > 0
+      ? connectedTeam
+      : players.filter((p) => p.team === activeTeam);
     if (teamMembers.length > 0) {
-      const turnForTeam = Math.floor(roundIndex / 2);
+      const turnForTeam = Math.floor(turnIndex / 2);
       return teamMembers[turnForTeam % teamMembers.length];
     }
   }
-  return players[roundIndex % players.length];
+  const pool = connected.length > 0 ? connected : players;
+  return pool[turnIndex % pool.length];
 }
 
-function buildRound(state, roundIndex, deckQueue) {
+function buildRound(state, roundIndex, deckQueue, cursorOffset = 0) {
   const { card, nextQueue } = drawCard(deckQueue, state.settings.deck);
-  const psychic = pickPsychic(state.players, state.settings.mode, roundIndex);
+  const psychic = pickPsychic(
+    state.players,
+    state.settings.mode,
+    roundIndex + cursorOffset
+  );
   const activeTeam =
     state.settings.mode === 'teams'
       ? psychic?.team || (roundIndex % 2 === 0 ? 'red' : 'blue')
@@ -177,13 +187,17 @@ function buildRound(state, roundIndex, deckQueue) {
   };
 }
 
-export function startGame(state) {
-  if (state.players.length < 2) return state;
+export function canStartGame(state) {
   if (state.settings.mode === 'teams') {
-    const hasRed = state.players.some((p) => p.team === 'red');
-    const hasBlue = state.players.some((p) => p.team === 'blue');
-    if (!hasRed || !hasBlue) return state;
+    const redCount = state.players.filter((p) => p.team === 'red').length;
+    const blueCount = state.players.filter((p) => p.team === 'blue').length;
+    return state.players.length >= 4 && redCount >= 2 && blueCount >= 2;
   }
+  return state.players.length >= 2;
+}
+
+export function startGame(state) {
+  if (!canStartGame(state)) return state;
 
   const totalRounds =
     state.settings.rounds === 'per_player'
@@ -198,13 +212,15 @@ export function startGame(state) {
 
   const baseState = {
     ...state,
+    matchId: `${state.roomCode}_wl_${Date.now()}`,
     players: freshPlayers,
     teamScores: { red: 0, blue: 0 },
     roundIndex: 0,
     totalRounds,
+    psychicCursor: 0,
   };
 
-  const { round, nextQueue } = buildRound(baseState, 0, []);
+  const { round, nextQueue } = buildRound(baseState, 0, [], 0);
 
   return {
     ...baseState,
@@ -224,6 +240,57 @@ export function rerollCard(state) {
       ...state.round,
       card,
       target: randomTarget(),
+    },
+  };
+}
+
+export function skipPsychic(state) {
+  if (state.phase !== 'PSYCHIC_CLUE' || !state.round || state.players.length < 2) {
+    return state;
+  }
+  const curId = state.round.psychicId;
+  const activeTeam = state.round.activeTeam;
+
+  let candidates = [];
+  if (state.settings.mode === 'teams' && activeTeam) {
+    candidates = state.players.filter(
+      (p) => p.team === activeTeam && p.id !== curId && p.connected
+    );
+    if (candidates.length === 0) {
+      candidates = state.players.filter((p) => p.team === activeTeam && p.id !== curId);
+    }
+  }
+  if (candidates.length === 0) {
+    const curIdx = Math.max(0, state.players.findIndex((p) => p.id === curId));
+    for (let offset = 1; offset < state.players.length; offset++) {
+      const cand = state.players[(curIdx + offset) % state.players.length];
+      if (cand.connected) {
+        candidates.push(cand);
+        break;
+      }
+    }
+    if (candidates.length === 0) {
+      candidates.push(state.players[(curIdx + 1) % state.players.length]);
+    }
+  }
+
+  const nextPsychic = candidates[0];
+  if (!nextPsychic) return state;
+
+  const { card, nextQueue } = drawCard(state.deckQueue, state.settings.deck);
+  return {
+    ...state,
+    psychicCursor: (state.psychicCursor || 0) + 1,
+    deckQueue: nextQueue,
+    round: {
+      ...state.round,
+      card,
+      target: randomTarget(),
+      psychicId: nextPsychic.id,
+      activeTeam:
+        state.settings.mode === 'teams' ? nextPsychic.team : state.round.activeTeam,
+      clue: '',
+      clueSpoken: false,
     },
   };
 }
@@ -358,8 +425,10 @@ export function updateGuess(state, playerId, value, locked = false) {
   const player = state.players.find((p) => p.id === playerId);
   if (!player) return state;
 
+  // Psychic never tunes the dial in either mode
+  if (playerId === state.round.psychicId) return state;
+
   if (state.settings.mode === 'ffa') {
-    if (playerId === state.round.psychicId) return state;
     const prev = state.round.guesses[playerId];
     if (prev?.locked) return state;
 
@@ -392,15 +461,9 @@ export function updateGuess(state, playerId, value, locked = false) {
     return allLocked ? finalizeReveal(nextState) : nextState;
   }
 
-  // TEAMS mode: active team's non-psychic players (or any teammate if solo) tune the dial
+  // TEAMS mode: active team's non-psychic players tune the shared dial
   const activeTeam = state.round.activeTeam;
   if (player.team !== activeTeam) return state;
-  const teamNonPsychics = state.players.filter(
-    (p) => p.team === activeTeam && p.id !== state.round.psychicId
-  );
-  if (teamNonPsychics.length > 0 && playerId === state.round.psychicId) {
-    return state;
-  }
 
   const nextState = {
     ...state,
@@ -464,7 +527,12 @@ export function nextRound(state) {
       phase: 'GAME_OVER',
     };
   }
-  const { round, nextQueue } = buildRound(state, nextIdx, state.deckQueue);
+  const { round, nextQueue } = buildRound(
+    state,
+    nextIdx,
+    state.deckQueue,
+    state.psychicCursor || 0
+  );
   return {
     ...state,
     phase: 'PSYCHIC_CLUE',
@@ -478,8 +546,10 @@ export function resetToLobby(state) {
   return {
     ...state,
     phase: 'LOBBY',
+    matchId: null,
     teamScores: { red: 0, blue: 0 },
     roundIndex: 0,
+    psychicCursor: 0,
     round: null,
     players: state.players.map((p) => ({ ...p, score: 0, bullseyes: 0 })),
   };
@@ -491,7 +561,10 @@ export function buildPlayerView(state, playerId) {
   const canSeeTarget =
     state.phase === 'REVEAL' ||
     state.phase === 'GAME_OVER' ||
-    (isPsychic && (state.phase === 'PSYCHIC_CLUE' || state.phase === 'GUESSING' || state.phase === 'LEFT_RIGHT'));
+    (isPsychic &&
+      (state.phase === 'PSYCHIC_CLUE' ||
+        state.phase === 'GUESSING' ||
+        state.phase === 'LEFT_RIGHT'));
 
   const psychicPlayer = state.round
     ? state.players.find((p) => p.id === state.round.psychicId) || null
@@ -525,7 +598,7 @@ export function buildPlayerView(state, playerId) {
           target: canSeeTarget ? state.round.target : null,
           isPsychic,
           psychicName: psychicPlayer?.name || '',
-          psychicColor: psychicPlayer?.color || '#a855f7',
+          psychicColor: psychicPlayer?.color || '#e59f3c',
           activeTeam: state.round.activeTeam,
           clue: state.round.clue,
           clueSpoken: state.round.clueSpoken,

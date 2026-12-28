@@ -20,6 +20,7 @@ import {
   saveSession,
 } from '../net/playerNet';
 import { PLAYER_COLORS } from '../game/engine';
+import { playDialTick, playLockClick } from '../audio/sfx';
 import { useStrings } from '../i18n';
 import LangToggle from './LangToggle';
 import WavelengthDial from './WavelengthDial';
@@ -30,6 +31,7 @@ export default function PlayerView({
   initialName = '',
   initialColor = '',
   fromLobby = false,
+  isEmbedded = false,
   lang,
   onChangeLang,
   onExit,
@@ -61,6 +63,10 @@ export default function PlayerView({
 
   const netRef = useRef(null);
   const lastTeamSyncRef = useRef(0);
+  const isDraggingRef = useRef(false);
+  const lastLocalInputAtRef = useRef(0);
+  const localDialRef = useRef(localDial);
+  localDialRef.current = localDial;
   const langRef = useRef(lang);
   langRef.current = lang;
 
@@ -69,13 +75,20 @@ export default function PlayerView({
   useEffect(() => {
     setClueInput('');
     setLocalDial(50);
+    isDraggingRef.current = false;
+    lastLocalInputAtRef.current = 0;
   }, [roundNum]);
 
-  // Keep localDial synced with teamGuess in teams mode when someone else moves it
+  // Keep localDial synced with teamGuess in teams mode when someone else moves it,
+  // while ignoring echoed Firebase updates during local drag + cooldown window.
   useEffect(() => {
-    if (view?.settings?.mode === 'teams' && typeof view?.round?.teamGuess === 'number') {
-      setLocalDial(view.round.teamGuess);
+    if (view?.settings?.mode !== 'teams' || typeof view?.round?.teamGuess !== 'number') {
+      return;
     }
+    if (isDraggingRef.current || Date.now() - lastLocalInputAtRef.current < 480) {
+      return;
+    }
+    setLocalDial(view.round.teamGuess);
   }, [view?.round?.teamGuess, view?.settings?.mode]);
 
   // Connect to Firebase when joined
@@ -106,7 +119,7 @@ export default function PlayerView({
         setView(null);
       },
       onReturnLobby: (msg) => {
-        if (window.location.search.includes('embed=1') || window.parent !== window) {
+        if (isEmbedded || window.location.search.includes('embed=1') || window.parent !== window) {
           window.parent.postMessage({ type: 'HARIZ_RETURN_LOBBY' }, '*');
           return;
         }
@@ -126,7 +139,7 @@ export default function PlayerView({
       net.destroy();
       netRef.current = null;
     };
-  }, [joined, roomInput, nameInput, colorInput, playerId, fromLobby]);
+  }, [joined, roomInput, nameInput, colorInput, playerId, fromLobby, isEmbedded]);
 
   const handleJoinSubmit = (e) => {
     e.preventDefault();
@@ -146,6 +159,9 @@ export default function PlayerView({
 
   const handleDialChange = (val) => {
     setLocalDial(val);
+    localDialRef.current = val;
+    lastLocalInputAtRef.current = Date.now();
+    playDialTick(val);
     if (view?.settings?.mode === 'teams') {
       const now = Date.now();
       if (now - lastTeamSyncRef.current > 90) {
@@ -155,11 +171,24 @@ export default function PlayerView({
     }
   };
 
+  const handleDragStateChange = (dragging) => {
+    isDraggingRef.current = dragging;
+    lastLocalInputAtRef.current = Date.now();
+    if (!dragging && view?.settings?.mode === 'teams') {
+      netRef.current?.sendAction('UPDATE_GUESS', {
+        value: localDialRef.current,
+        locked: false,
+      });
+    }
+  };
+
   const handleLockGuess = () => {
+    playLockClick();
     netRef.current?.sendAction('UPDATE_GUESS', { value: localDial, locked: true });
   };
 
   const handleSendClue = (spoken = false) => {
+    playLockClick();
     netRef.current?.sendAction('SUBMIT_CLUE', {
       clueText: spoken ? '' : clueInput,
       spoken,
@@ -188,20 +217,24 @@ export default function PlayerView({
             {kicked && <div className="error-banner">{t.kickedMsg}</div>}
 
             <div className="field">
-              <label>{t.roomCode}</label>
+              <label htmlFor="wl-room-input">{t.roomCode}</label>
               <input
+                id="wl-room-input"
                 type="text"
                 maxLength={6}
                 value={roomInput}
-                onChange={(e) => setRoomInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                onChange={(e) =>
+                  setRoomInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                }
                 className="input-code"
                 required
               />
             </div>
 
             <div className="field">
-              <label>{t.nameLabel}</label>
+              <label htmlFor="wl-name-input">{t.nameLabel}</label>
               <input
+                id="wl-name-input"
                 type="text"
                 maxLength={20}
                 value={nameInput}
@@ -254,7 +287,14 @@ export default function PlayerView({
               <>
                 <WifiOff size={40} className="accent-pink" />
                 <p>{t.roomNotFound}</p>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '0.5rem',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                  }}
+                >
                   <button
                     type="button"
                     className="btn-primary"
@@ -262,7 +302,7 @@ export default function PlayerView({
                   >
                     {t.tryAgain}
                   </button>
-                  {!fromLobby && (
+                  {!fromLobby && !isEmbedded && (
                     <button
                       type="button"
                       className="btn-ghost"
@@ -324,7 +364,7 @@ export default function PlayerView({
         </div>
         <div className="player-topbar-right">
           <LangToggle lang={lang} onChange={onChangeLang} />
-          {!fromLobby && phase === 'LOBBY' && (
+          {!fromLobby && !isEmbedded && phase === 'LOBBY' && (
             <button type="button" className="btn-ghost btn-xs" onClick={handleLeave}>
               {t.leaveRoom}
             </button>
@@ -341,7 +381,7 @@ export default function PlayerView({
             </div>
             <h2>{t.youAreIn}</h2>
             <p className="muted">{t.waitingHostStart}</p>
-            <div className="room-pill">{view.roomCode}</div>
+            {!isEmbedded && <div className="room-pill">{view.roomCode}</div>}
 
             {settings.mode === 'teams' && (
               <div className="player-team-box">
@@ -382,12 +422,18 @@ export default function PlayerView({
                 />
 
                 <div className="clue-form">
-                  <input
-                    type="text"
-                    maxLength={80}
-                    value={clueInput}
-                    onChange={(e) => setClueInput(e.target.value)}
-                  />
+                  <div className="field full-width">
+                    <label htmlFor="psychic-clue-input" className="clue-input-label">
+                      {t.clueInputLabel}
+                    </label>
+                    <input
+                      id="psychic-clue-input"
+                      type="text"
+                      maxLength={80}
+                      value={clueInput}
+                      onChange={(e) => setClueInput(e.target.value)}
+                    />
+                  </div>
                   <button
                     type="button"
                     className="btn-primary full-width"
@@ -421,7 +467,7 @@ export default function PlayerView({
                   <span>← {cardLeft}</span>
                   <span>{cardRight} →</span>
                 </div>
-                <Radio size={36} className="pulse-icon accent-purple" />
+                <Radio size={36} className="pulse-icon accent-gold" />
                 <h3>{t.waitForPsychic(round.psychicName)}</h3>
               </div>
             )}
@@ -444,14 +490,14 @@ export default function PlayerView({
                   target={round.target}
                   revealed={true}
                   needleValue={settings.mode === 'teams' ? round.teamGuess : null}
-                  needleColor={round.activeTeam === 'blue' ? '#38bdf8' : '#ff2d78'}
+                  needleColor={round.activeTeam === 'blue' ? '#2ec4b6' : '#d64545'}
                   leftLabel={cardLeft}
                   rightLabel={cardRight}
                   size="compact"
                 />
                 <p className="muted">{t.psychicWaitingGuessers}</p>
                 {settings.mode === 'ffa' && (
-                  <div className="room-pill">
+                  <div className="round-pill">
                     {t.lockedInCount(round.lockedCount, round.totalGuessers)}
                   </div>
                 )}
@@ -462,7 +508,7 @@ export default function PlayerView({
                   <span>← {cardLeft}</span>
                   <span>{cardRight} →</span>
                 </div>
-                <Radio size={34} className="pulse-icon accent-blue" />
+                <Radio size={34} className="pulse-icon accent-mint" />
                 <h3>{t.opposingTeamWait(teamName(round.activeTeam))}</h3>
               </div>
             ) : settings.mode === 'ffa' && round.myGuess?.locked ? (
@@ -494,12 +540,13 @@ export default function PlayerView({
                   needleColor={
                     settings.mode === 'teams'
                       ? round.activeTeam === 'blue'
-                        ? '#38bdf8'
-                        : '#ff2d78'
+                        ? '#2ec4b6'
+                        : '#d64545'
                       : me?.color || colorInput
                   }
                   interactive={true}
                   onChange={handleDialChange}
+                  onDragChange={handleDragStateChange}
                   leftLabel={cardLeft}
                   rightLabel={cardRight}
                   size="compact"
@@ -511,6 +558,12 @@ export default function PlayerView({
                     min="0"
                     max="100"
                     value={localDial}
+                    aria-label={settings.mode === 'teams' ? t.teamDialHint : t.tuneYourDial}
+                    onPointerDown={() => handleDragStateChange(true)}
+                    onPointerUp={() => handleDragStateChange(false)}
+                    onPointerCancel={() => handleDragStateChange(false)}
+                    onTouchStart={() => handleDragStateChange(true)}
+                    onTouchEnd={() => handleDragStateChange(false)}
                     onChange={(e) => handleDialChange(Number(e.target.value))}
                     className="dial-range"
                   />
@@ -542,7 +595,7 @@ export default function PlayerView({
             <WavelengthDial
               revealed={false}
               needleValue={round.teamGuess}
-              needleColor={round.activeTeam === 'blue' ? '#38bdf8' : '#ff2d78'}
+              needleColor={round.activeTeam === 'blue' ? '#2ec4b6' : '#d64545'}
               leftLabel={cardLeft}
               rightLabel={cardRight}
               size="compact"
@@ -556,18 +609,20 @@ export default function PlayerView({
                   <button
                     type="button"
                     className="btn-primary btn-lg"
-                    onClick={() =>
-                      netRef.current?.sendAction('SUBMIT_LEFT_RIGHT', { side: 'left' })
-                    }
+                    onClick={() => {
+                      playLockClick();
+                      netRef.current?.sendAction('SUBMIT_LEFT_RIGHT', { side: 'left' });
+                    }}
                   >
                     <ArrowLeft size={20} /> {t.leftBtn}
                   </button>
                   <button
                     type="button"
                     className="btn-primary btn-lg"
-                    onClick={() =>
-                      netRef.current?.sendAction('SUBMIT_LEFT_RIGHT', { side: 'right' })
-                    }
+                    onClick={() => {
+                      playLockClick();
+                      netRef.current?.sendAction('SUBMIT_LEFT_RIGHT', { side: 'right' });
+                    }}
                   >
                     {t.rightBtn} <ArrowRight size={20} />
                   </button>

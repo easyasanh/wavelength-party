@@ -6,19 +6,24 @@ import {
   Check,
   Crown,
   Eye,
+  Mic,
   Play,
   Radio,
   RefreshCw,
   RotateCcw,
+  SkipForward,
   Sparkles,
   Trophy,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { HostNetwork, LOBBY_URL, readLobbyLaunch } from '../net/hostNet';
 import {
   addOrReconnectPlayer,
   buildPlayerView,
+  canStartGame,
   createInitialState,
   forceAdvance,
   kickPlayerFromState,
@@ -26,6 +31,7 @@ import {
   nextRound,
   rerollCard,
   resetToLobby,
+  skipPsychic,
   startGame,
   submitClue,
   submitLeftRight,
@@ -33,47 +39,138 @@ import {
   updateGuess,
   updateSettings,
 } from '../game/engine';
+import {
+  playGameOverChime,
+  playPointChime,
+  playRevealSwoosh,
+} from '../audio/sfx';
 import { useStrings } from '../i18n';
 import LangToggle from './LangToggle';
 import WavelengthDial from './WavelengthDial';
 
-export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onExit }) {
+export default function HostView({
+  roomCode,
+  fromLobby,
+  isEmbedded = false,
+  lang,
+  onChangeLang,
+  onExit,
+}) {
   const t = useStrings(lang);
   const [gameState, setGameState] = useState(() => createInitialState(roomCode));
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [hostReady, setHostReady] = useState(false);
   const [netError, setNetError] = useState('');
   const [revealOpen, setRevealOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   const netRef = useRef(null);
   const stateRef = useRef(gameState);
   stateRef.current = gameState;
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const awardedMatchRef = useRef(null);
 
   const joinUrl = useMemo(() => {
     const base = `${window.location.origin}${window.location.pathname}`;
     return `${base}?room=${encodeURIComponent(roomCode)}&lang=${lang}`;
   }, [roomCode, lang]);
 
-  // Generate QR code
+  // Generate QR code only when standalone (not embedded in Party Hub)
   useEffect(() => {
+    if (isEmbedded) return;
     QRCode.toDataURL(joinUrl, {
       width: 240,
       margin: 1,
-      color: { dark: '#090a14', light: '#ffffff' },
+      color: { dark: '#111312', light: '#f4ebd9' },
     })
       .then(setQrDataUrl)
       .catch(() => {});
-  }, [joinUrl]);
+  }, [joinUrl, isEmbedded]);
 
-  // Trigger smooth shutter open animation shortly after entering REVEAL
+  // Trigger smooth shutter open animation & SFX shortly after entering REVEAL
   useEffect(() => {
     if (gameState.phase === 'REVEAL') {
       setRevealOpen(false);
-      const id = setTimeout(() => setRevealOpen(true), 120);
+      if (!mutedRef.current) {
+        playRevealSwoosh();
+      }
+      const id = setTimeout(() => {
+        setRevealOpen(true);
+        if (!mutedRef.current) {
+          const res = stateRef.current.round?.results;
+          let bestPts = 0;
+          if (res?.mode === 'ffa') {
+            bestPts = Object.values(res.playerScores || {})
+              .filter((r) => !r.isPsychic)
+              .reduce((m, r) => Math.max(m, r.points || 0), 0);
+          } else if (res?.mode === 'teams') {
+            bestPts = res.activePoints || 0;
+          }
+          playPointChime(bestPts);
+        }
+      }, 140);
       return () => clearTimeout(id);
     }
     setRevealOpen(false);
   }, [gameState.phase, gameState.roundIndex]);
+
+  // Trophy Board Wiring: post HARIZ_AWARD_POINTS ([3, 2, 1] scale) once per match on GAME_OVER
+  useEffect(() => {
+    if (gameState.phase !== 'GAME_OVER' || gameState.players.length === 0) return;
+    if (!mutedRef.current) {
+      playGameOverChime();
+    }
+
+    const matchId = gameState.matchId || `wavelength_${roomCode}_${gameState.totalRounds}`;
+    if (awardedMatchRef.current === matchId) return;
+    awardedMatchRef.current = matchId;
+
+    let entries = [];
+    if (gameState.settings.mode === 'teams') {
+      const red = gameState.teamScores.red || 0;
+      const blue = gameState.teamScores.blue || 0;
+      const isTie = red === blue;
+      const winTeam = red > blue ? 'red' : 'blue';
+      entries = gameState.players
+        .map((p) => {
+          const won = isTie || p.team === winTeam;
+          return {
+            name: p.name,
+            color: p.color,
+            points: isTie ? 2 : won ? 3 : 1,
+            win: won,
+          };
+        })
+        .filter((e) => e.points > 0);
+    } else {
+      const ranked = [...gameState.players].sort(
+        (a, b) => b.score - a.score || (b.bullseyes || 0) - (a.bullseyes || 0)
+      );
+      const trophyScale = [3, 2, 1];
+      const topScore = ranked[0]?.score ?? 0;
+      entries = ranked
+        .map((p, idx) => ({
+          name: p.name,
+          color: p.color,
+          points: trophyScale[idx] || 0,
+          win: idx === 0 || (topScore > 0 && p.score === topScore),
+        }))
+        .filter((e) => e.points > 0);
+    }
+
+    if (typeof window !== 'undefined' && window.self !== window.top && entries.length > 0) {
+      window.parent.postMessage({ type: 'HARIZ_AWARD_POINTS', matchId, entries }, '*');
+    }
+  }, [
+    gameState.phase,
+    gameState.matchId,
+    gameState.players,
+    gameState.settings.mode,
+    gameState.teamScores,
+    gameState.totalRounds,
+    roomCode,
+  ]);
 
   // Load settings from lobby launch if coming from lobby
   useEffect(() => {
@@ -182,10 +279,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
   const psychic = round ? players.find((p) => p.id === round.psychicId) : null;
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
 
-  const canStart =
-    settings.mode === 'ffa'
-      ? players.length >= 2
-      : players.some((p) => p.team === 'red') && players.some((p) => p.team === 'blue');
+  const canStart = canStartGame(gameState);
 
   const cardLeft = round?.card?.left?.[lang] || round?.card?.left?.en || '';
   const cardRight = round?.card?.right?.[lang] || round?.card?.right?.en || '';
@@ -217,7 +311,10 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
     <div className="host-shell">
       {/* Top Bar */}
       <header className="host-topbar">
-        <div className="host-brand" onClick={phase === 'LOBBY' && !fromLobby ? onExit : undefined}>
+        <div
+          className="host-brand"
+          onClick={phase === 'LOBBY' && !fromLobby && !isEmbedded ? onExit : undefined}
+        >
           <Radio size={22} className="accent-pink" />
           <span className="host-brand-title">{t.title}</span>
           <span className="room-pill">{roomCode}</span>
@@ -229,11 +326,24 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
         </div>
 
         <div className="host-topbar-actions">
-          <LangToggle lang={lang} onChange={onChangeLang} />
-          <button type="button" className="btn-ghost btn-sm" onClick={handleBackToLobby}>
-            <ArrowLeft size={16} />
-            {t.backToLobby}
+          <button
+            type="button"
+            className="btn-ghost btn-sm btn-sound-toggle"
+            onClick={() => setMuted((m) => !m)}
+            title={muted ? t.soundOff : t.soundOn}
+            aria-label={muted ? t.soundOff : t.soundOn}
+          >
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
+          {!isEmbedded && (
+            <>
+              <LangToggle lang={lang} onChange={onChangeLang} />
+              <button type="button" className="btn-ghost btn-sm" onClick={handleBackToLobby}>
+                <ArrowLeft size={16} />
+                {t.backToLobby}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -242,23 +352,25 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
       {/* ===================== LOBBY ===================== */}
       {phase === 'LOBBY' && (
         <main className="host-lobby-grid">
-          {/* Left: QR + Settings */}
+          {/* Left: QR (standalone only) + Settings */}
           <section className="glass-card lobby-join-panel">
-            <div className="qr-block">
-              <div className="qr-frame">
-                {qrDataUrl ? (
-                  <img src={qrDataUrl} alt="Join QR Code" className="qr-img" />
-                ) : (
-                  <div className="qr-placeholder">…</div>
-                )}
+            {!isEmbedded && (
+              <div className="qr-block">
+                <div className="qr-frame">
+                  {qrDataUrl ? (
+                    <img src={qrDataUrl} alt="Join QR Code" className="qr-img" />
+                  ) : (
+                    <div className="qr-placeholder">...</div>
+                  )}
+                </div>
+                <div className="qr-info">
+                  <div className="muted-label">{t.roomCode}</div>
+                  <div className="big-room-code">{roomCode}</div>
+                  <p className="qr-hint">{t.scanToJoin}</p>
+                  <div className="join-url-pill">{window.location.host}</div>
+                </div>
               </div>
-              <div className="qr-info">
-                <div className="muted-label">{t.roomCode}</div>
-                <div className="big-room-code">{roomCode}</div>
-                <p className="qr-hint">{t.scanToJoin}</p>
-                <div className="join-url-pill">{window.location.host}</div>
-              </div>
-            </div>
+            )}
 
             <div className="settings-section">
               <h3 className="section-heading">{t.settings}</h3>
@@ -338,7 +450,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
 
             {players.length === 0 ? (
               <div className="empty-players">
-                <Radio size={40} className="pulse-icon" />
+                <Radio size={36} className="pulse-icon" />
                 <p>{t.waitingPlayers}</p>
               </div>
             ) : (
@@ -386,7 +498,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                 disabled={!canStart}
                 onClick={() => setGameState((s) => startGame(s))}
               >
-                <Play size={22} />
+                <Play size={20} />
                 {t.startGame}
               </button>
             </div>
@@ -404,8 +516,8 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
             <div className="host-stage">
               {/* Top Status / Clue Banner */}
               <div className="stage-banner">
-                <div className="psychic-tag" style={{ '--p-color': psychic?.color || '#a855f7' }}>
-                  <Sparkles size={16} />
+                <div className="psychic-tag" style={{ '--p-color': psychic?.color || '#e59f3c' }}>
+                  <Sparkles size={15} />
                   <span>
                     {t.psychic}: <strong>{psychic?.name}</strong>
                   </span>
@@ -444,9 +556,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                       ? round.teamGuess
                       : null
                   }
-                  needleColor={
-                    round.activeTeam === 'blue' ? '#38bdf8' : '#ff2d78'
-                  }
+                  needleColor={round.activeTeam === 'blue' ? '#2ec4b6' : '#d64545'}
                   markers={revealMarkers}
                   leftLabel={cardLeft}
                   rightLabel={cardRight}
@@ -457,14 +567,36 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
               {/* Phase Controls & Feedback */}
               <div className="stage-controls">
                 {phase === 'PSYCHIC_CLUE' && (
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => setGameState((s) => rerollCard(s))}
-                  >
-                    <RefreshCw size={18} />
-                    {t.newCard}
-                  </button>
+                  <div className="psychic-host-controls">
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={() => setGameState((s) => rerollCard(s))}
+                    >
+                      <RefreshCw size={16} />
+                      {t.newCard}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() =>
+                        setGameState((s) => submitClue(s, { clueText: '', spoken: true }))
+                      }
+                    >
+                      <Mic size={16} />
+                      {t.hostClueSpokenBtn}
+                    </button>
+                    {players.length >= 2 && (
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm"
+                        onClick={() => setGameState((s) => skipPsychic(s))}
+                      >
+                        <SkipForward size={16} />
+                        {t.skipPsychicBtn}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {phase === 'GUESSING' && settings.mode === 'ffa' && (
@@ -496,7 +628,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                         className="btn-primary"
                         onClick={() => setGameState((s) => forceAdvance(s))}
                       >
-                        <Eye size={18} />
+                        <Eye size={17} />
                         {t.revealNow}
                       </button>
                     </div>
@@ -510,7 +642,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                       className="btn-primary"
                       onClick={() => setGameState((s) => forceAdvance(s))}
                     >
-                      <Check size={18} />
+                      <Check size={17} />
                       {t.lockAndContinue}
                     </button>
                   </div>
@@ -526,21 +658,21 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                     <div className="lr-host-btns">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary btn-sm"
                         onClick={() => setGameState((s) => submitLeftRight(s, null, 'left'))}
                       >
-                        <ArrowLeft size={18} /> {t.leftBtn}
+                        <ArrowLeft size={16} /> {t.leftBtn}
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary btn-sm"
                         onClick={() => setGameState((s) => submitLeftRight(s, null, 'right'))}
                       >
-                        {t.rightBtn} <ArrowRight size={18} />
+                        {t.rightBtn} <ArrowRight size={16} />
                       </button>
                       <button
                         type="button"
-                        className="btn-ghost"
+                        className="btn-ghost btn-sm"
                         onClick={() => setGameState((s) => forceAdvance(s))}
                       >
                         {t.skipBonus}
@@ -574,7 +706,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                           })}
                         {psychic && (
                           <div className="reveal-score-pill psychic-pts-pill">
-                            <Sparkles size={14} />
+                            <Sparkles size={13} />
                             <span className="rsp-name">{psychic.name}</span>
                             <span className="rsp-pts">
                               +{round.results.psychicPoints} {t.pts}
@@ -603,13 +735,13 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
 
                     <button
                       type="button"
-                      className="btn-primary btn-lg"
+                      className="btn-primary"
                       onClick={() => setGameState((s) => nextRound(s))}
                     >
                       {gameState.roundIndex + 1 >= gameState.totalRounds
                         ? t.seeFinalResults
                         : t.nextRound}
-                      <ArrowRight size={20} />
+                      <ArrowRight size={18} />
                     </button>
                   </div>
                 )}
@@ -665,7 +797,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
       {phase === 'GAME_OVER' && (
         <main className="gameover-screen">
           <div className="glass-card gameover-card">
-            <Crown size={54} className="accent-gold crown-bounce" />
+            <Crown size={44} className="accent-gold crown-bounce" />
             <h1 className="gameover-title">{t.gameOver}</h1>
 
             {settings.mode === 'teams' ? (
@@ -700,7 +832,7 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
                       <span className="player-dot" style={{ background: p.color }} />
                       <span className="podium-name">{p.name}</span>
                       {p.bullseyes > 0 && (
-                        <span className="bullseye-chip">🎯 ×{p.bullseyes}</span>
+                        <span className="bullseye-chip">🎯 x{p.bullseyes}</span>
                       )}
                       <span className="podium-score">
                         {p.score} {t.pts}
@@ -714,16 +846,18 @@ export default function HostView({ roomCode, fromLobby, lang, onChangeLang, onEx
             <div className="gameover-actions">
               <button
                 type="button"
-                className="btn-primary btn-lg"
+                className="btn-primary"
                 onClick={() => setGameState((s) => resetToLobby(s))}
               >
-                <RotateCcw size={20} />
+                <RotateCcw size={18} />
                 {t.playAgain}
               </button>
-              <button type="button" className="btn-ghost btn-lg" onClick={handleBackToLobby}>
-                <ArrowLeft size={20} />
-                {t.backToLobby}
-              </button>
+              {!isEmbedded && (
+                <button type="button" className="btn-ghost" onClick={handleBackToLobby}>
+                  <ArrowLeft size={18} />
+                  {t.backToLobby}
+                </button>
+              )}
             </div>
           </div>
         </main>

@@ -14,7 +14,7 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getDatabase(app);
 
-// Firebase RTDB rejects `undefined` values — strip them safely before writing.
+// Firebase RTDB rejects `undefined` values - strip them safely before writing.
 export function sanitizeForRtdb(obj) {
   return JSON.parse(JSON.stringify(obj));
 }

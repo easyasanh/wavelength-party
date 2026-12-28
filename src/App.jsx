@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Monitor, Radio, Smartphone } from 'lucide-react';
 import { getInitialLang, saveLang, useStrings } from './i18n';
 import { generateRoomCode } from './net/hostNet';
@@ -12,10 +12,13 @@ function parseUrlParams() {
   const hostFlag = params.get('host') === '1';
   const room = (params.get('room') || '').trim().toUpperCase();
   const fromLobby = params.get('from') === 'lobby';
+  const isEmbedded =
+    params.get('embed') === '1' ||
+    document.documentElement.classList.contains('is-embedded');
   const pid = params.get('pid') || '';
   const name = params.get('name') || '';
   const color = params.get('color') || '';
-  return { hostFlag, room, fromLobby, pid, name, color };
+  return { hostFlag, room, fromLobby, isEmbedded, pid, name, color };
 }
 
 export default function App() {
@@ -33,9 +36,24 @@ export default function App() {
   );
 
   const handleChangeLang = (nextLang) => {
+    if (nextLang !== 'en' && nextLang !== 'fr') return;
     setLang(nextLang);
     saveLang(nextLang);
   };
+
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (
+        e.data?.type === 'HARIZ_SET_LANG' &&
+        (e.data.lang === 'en' || e.data.lang === 'fr')
+      ) {
+        setLang(e.data.lang);
+        saveLang(e.data.lang);
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
 
   const t = useStrings(lang);
 
@@ -44,6 +62,7 @@ export default function App() {
       <HostView
         roomCode={hostRoomCode}
         fromLobby={initialParams.fromLobby}
+        isEmbedded={initialParams.isEmbedded}
         lang={lang}
         onChangeLang={handleChangeLang}
         onExit={() => setMode('landing')}
@@ -59,6 +78,7 @@ export default function App() {
         initialName={initialParams.name}
         initialColor={initialParams.color}
         fromLobby={initialParams.fromLobby}
+        isEmbedded={initialParams.isEmbedded}
         lang={lang}
         onChangeLang={handleChangeLang}
         onExit={() => setMode('landing')}
@@ -85,7 +105,7 @@ export default function App() {
           target={66}
           revealed={true}
           needleValue={62}
-          needleColor="#ff2d78"
+          needleColor="#d64545"
           leftLabel={lang === 'fr' ? 'Sous-estimé' : 'Underrated'}
           rightLabel={lang === 'fr' ? 'Surestimé' : 'Overrated'}
           size="compact"

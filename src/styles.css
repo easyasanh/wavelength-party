@@ -1485,84 +1485,678 @@ input[type='text']:focus {
   justify-content: center;
 }
 
-/* === PINE & OCHRE — SAUL BASS CUT-PAPER (STAGE 1: WHISPER ACCENT ±0.7°) === */
+/* === BOARDROOM CLASSIC PINE & OCHRE CUT-PAPER THEME + 722PX VIEWPORT FIT === */
 :root {
+  --pine: #14453a;
+  --pine-deep: #0d3129;
+  --cream: #f4ebd9;
+  --ink: #111312;
+  --ochre: #e59f3c;
+  --crimson: #d64545;
+  --mint-bright: #2ec4b6;
+
   --bg: #14453a !important;
-  --bg-elevated: #111312 !important;
-  --bg-card: #1a2621 !important;
+  --bg-elevated: #0d3129 !important;
+  --bg-card: #0d3129 !important;
+  --border: #111312 !important;
+  --border-bright: #111312 !important;
   --text: #f4ebd9 !important;
   --text-muted: #c2d1c8 !important;
-  --surface: #111312 !important;
   --pink: #e59f3c !important;
   --gold: #e59f3c !important;
-  --mint: #2c6e5d !important;
-  --primary: #e59f3c !important;
+  --mint: #2ec4b6 !important;
+  --blue: #2ec4b6 !important;
+  --purple: #e59f3c !important;
+  --red-team: #d64545 !important;
+  --blue-team: #2ec4b6 !important;
+  --radius: 4px !important;
 }
-html, body, #root {
+
+html,
+body,
+#root {
   background-color: #14453a !important;
-  background-image: radial-gradient(rgba(0,0,0,0.085) 1px, transparent 0) !important;
-  background-size: 7px 7px !important;
+  background-image: radial-gradient(rgba(17, 19, 18, 0.14) 1px, transparent 0) !important;
+  background-size: 8px 8px !important;
   color: #f4ebd9 !important;
 }
-/* Variable in-game cards get subtle ±0.7° Whisper Accent */
-.song-card:nth-child(odd),
-.easel-card:nth-child(odd),
-.duel-card:first-child {
-  transform: rotate(-0.7deg);
+
+html.is-embedded,
+.is-embedded body,
+.is-embedded #root {
+  height: 100%;
+  max-height: 100%;
 }
-.song-card:nth-child(even),
-.easel-card:nth-child(even),
-.duel-card:last-child {
-  transform: rotate(0.7deg);
+
+/* Tactile cut-paper surfaces & hard Ink shadows */
+.glass-card {
+  background: #0d3129 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 4px 4px 0 #111312 !important;
 }
-.stage-card, .panel, .timeline-row, .phone-card {
-  border-radius: 6px !important;
-  box-shadow: 5px 5px 0 rgba(0,0,0,0.28) !important;
+
+input[type='text'] {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  padding: 0.68rem 0.9rem !important;
+  font-weight: 800 !important;
 }
-.stage-card {
-  background: #111312 !important;
-  border: 2px solid rgba(244,235,217,0.22) !important;
+
+input[type='text']:focus {
+  border-color: #e59f3c !important;
+  box-shadow: 3px 3px 0 #111312 !important;
 }
+
+.clue-input-label {
+  display: block;
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #f4ebd9 !important;
+}
+
 .btn-primary {
   background: #e59f3c !important;
   color: #111312 !important;
+  border: 2px solid #111312 !important;
   border-radius: 4px !important;
-  box-shadow: 3px 3px 0 rgba(0,0,0,0.3) !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+  font-weight: 900 !important;
+  padding: 0.65rem 1.25rem;
 }
+
 .btn-primary:hover:not(:disabled) {
   background: #f0b152 !important;
+  box-shadow: 4px 4px 0 #111312 !important;
 }
 
+.btn-secondary {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+  font-weight: 800 !important;
+  padding: 0.65rem 1.2rem;
+}
 
-/* === DEDUPLICATE CHROME WHEN EMBEDDED INSIDE HARIZ.CO.UK UNIFIED SHELL === */
+.btn-secondary:hover:not(:disabled) {
+  background: #fff8ec !important;
+}
+
+.btn-ghost {
+  background: #14453a !important;
+  color: #f4ebd9 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  font-weight: 800 !important;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: #1b584a !important;
+  border-color: #e59f3c !important;
+}
+
+.btn-xl {
+  padding: 0.8rem 1.4rem !important;
+  font-size: 1.05rem !important;
+  border-radius: 4px !important;
+}
+
+.btn-lg {
+  padding: 0.72rem 1.3rem !important;
+  font-size: 1rem !important;
+  border-radius: 4px !important;
+}
+
+.btn-sm {
+  padding: 0.42rem 0.75rem !important;
+  font-size: 0.82rem !important;
+  border-radius: 4px !important;
+}
+
+/* Landing page Boardroom Classic polish */
+.brand-badge {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.landing-title {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #f4ebd9 !important;
+  text-shadow: 4px 4px 0 #111312;
+}
+
+/* Dial SVG numbers & Spectrum Poles */
+.dial-band-num {
+  fill: #111312 !important;
+  font-weight: 900 !important;
+}
+
+.dial-band-num.dial-band-light {
+  fill: #f4ebd9 !important;
+}
+
+.dial-large .dial-svg {
+  width: min(450px, 100%) !important;
+  height: auto;
+}
+
+.dial-spectrum-poles {
+  max-width: 470px !important;
+  gap: 0.6rem !important;
+  margin-top: -0.25rem !important;
+}
+
+.dial-compact .dial-spectrum-poles {
+  max-width: 340px !important;
+}
+
+.pole {
+  border-radius: 4px !important;
+  border: 2px solid #111312 !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: clamp(0.86rem, 1.45vw, 1.05rem) !important;
+  font-weight: 900 !important;
+}
+
+.pole-left {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border-left: 6px solid #2ec4b6 !important;
+  transform: rotate(-0.5deg);
+}
+
+.pole-right {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border-right: 6px solid #d64545 !important;
+  transform: rotate(0.5deg);
+}
+
+.pole-arrow {
+  color: #111312 !important;
+  opacity: 0.85 !important;
+}
+
+/* Host Lobby cards, pills & segmented toggles */
+.seg-card {
+  background: #14453a !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  color: #f4ebd9 !important;
+  padding: 0.6rem 0.8rem !important;
+}
+
+.seg-card.active {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border-color: #111312 !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+}
+
+.seg-card.active .seg-desc {
+  color: #2f3b35 !important;
+}
+
+.opt-pill {
+  background: #14453a !important;
+  color: #f4ebd9 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  padding: 0.4rem 0.8rem !important;
+  font-weight: 800 !important;
+}
+
+.opt-pill.active {
+  background: #e59f3c !important;
+  color: #111312 !important;
+  border-color: #111312 !important;
+}
+
+.room-pill,
+.round-pill {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  font-weight: 900 !important;
+}
+
+.big-room-code {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #e59f3c !important;
+  text-shadow: 2px 2px 0 #111312;
+  font-size: 2.5rem !important;
+}
+
+.qr-frame {
+  background: #f4ebd9 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+  width: 140px !important;
+  height: 140px !important;
+}
+
+.player-chip {
+  background: #14453a !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  color: #f4ebd9 !important;
+}
+
+.team-badge {
+  border-radius: 4px !important;
+  border: 1.5px solid #111312 !important;
+  font-weight: 900 !important;
+}
+
+.team-badge.team-red {
+  background: #d64545 !important;
+  color: #f4ebd9 !important;
+}
+
+.team-badge.team-blue {
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+}
+
+/* Host Stage, Clue Hero, Scoreboard & 722px Viewport Fit */
+.host-shell {
+  padding: 0.65rem 1.25rem 0.85rem !important;
+  gap: 0.65rem !important;
+}
+
+.host-lobby-grid {
+  gap: 1rem !important;
+}
+
+.lobby-join-panel,
+.lobby-players-panel {
+  padding: 1.1rem 1.25rem !important;
+  gap: 0.9rem !important;
+}
+
+.empty-players {
+  min-height: 150px !important;
+}
+
+.host-game-layout {
+  grid-template-columns: 1fr 270px !important;
+  gap: 1.1rem !important;
+  align-items: start !important;
+}
+
+.host-stage {
+  gap: 0.65rem !important;
+}
+
+.stage-banner {
+  gap: 0.45rem !important;
+}
+
+.psychic-tag {
+  background: #0d3129 !important;
+  color: #f4ebd9 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  padding: 0.28rem 0.8rem !important;
+  font-size: 0.88rem !important;
+}
+
+.clue-hero {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 4px 4px 0 #111312 !important;
+  padding: 0.55rem 1.25rem !important;
+  max-width: 660px !important;
+}
+
+.clue-hero.thinking {
+  background: #0d3129 !important;
+  color: #f4ebd9 !important;
+}
+
+.clue-eyebrow {
+  color: #14453a !important;
+  font-size: 0.7rem !important;
+  margin-bottom: 0.1rem !important;
+}
+
+.clue-text {
+  color: #111312 !important;
+  font-size: clamp(1.25rem, 2.3vw, 1.85rem) !important;
+  line-height: 1.15 !important;
+}
+
+.thinking-title {
+  font-size: clamp(1.1rem, 2vw, 1.45rem) !important;
+}
+
+.thinking-sub {
+  font-size: 0.85rem !important;
+  margin-top: 0.15rem !important;
+}
+
+.stage-controls {
+  gap: 0.55rem !important;
+}
+
+.psychic-host-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+}
+
+.guessing-bar {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 0.65rem 1rem !important;
+}
+
+.lock-pill {
+  background: #0d3129 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  padding: 0.3rem 0.65rem !important;
+  font-size: 0.84rem !important;
+  opacity: 0.75;
+}
+
+.lock-pill.locked {
+  opacity: 1 !important;
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+  border-color: #111312 !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.left-right-banner {
+  gap: 0.5rem !important;
+}
+
+.lr-prompt {
+  font-size: 1.05rem !important;
+}
+
+.reveal-footer {
+  gap: 0.55rem !important;
+}
+
+.reveal-cards-row {
+  gap: 0.45rem !important;
+}
+
+.reveal-score-pill {
+  background: #0d3129 !important;
+  color: #f4ebd9 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+  padding: 0.34rem 0.7rem !important;
+  font-size: 0.86rem !important;
+}
+
+.reveal-score-pill.pts-4 {
+  background: #e59f3c !important;
+  color: #111312 !important;
+}
+
+.reveal-score-pill.pts-4 .rsp-pts {
+  color: #111312 !important;
+}
+
+.reveal-score-pill.pts-3 {
+  background: #d64545 !important;
+  color: #f4ebd9 !important;
+}
+
+.reveal-score-pill.pts-3 .rsp-pts {
+  color: #f4ebd9 !important;
+}
+
+.reveal-score-pill.pts-2 {
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+}
+
+.reveal-score-pill.pts-2 .rsp-pts {
+  color: #111312 !important;
+}
+
+.psychic-pts-pill {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+}
+
+.psychic-pts-pill .rsp-pts {
+  color: #14453a !important;
+}
+
+.team-pts-big {
+  font-size: 1.3rem !important;
+}
+
+/* Host Scoreboard & Game Over */
+.host-scoreboard {
+  padding: 0.9rem 1rem !important;
+  gap: 0.7rem !important;
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+}
+
+.score-row {
+  background: #14453a !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  padding: 0.42rem 0.6rem !important;
+}
+
+.score-row.is-psychic {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border-color: #111312 !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.score-row.is-psychic .score-rank,
+.score-row.is-psychic .score-val {
+  color: #111312 !important;
+}
+
+.team-score-card {
+  border-radius: 4px !important;
+  border: 2px solid #111312 !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+  padding: 0.65rem 0.85rem !important;
+}
+
+.team-score-card.team-red {
+  background: #d64545 !important;
+  color: #f4ebd9 !important;
+}
+
+.team-score-card.team-blue {
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+}
+
+.gameover-screen {
+  padding: 0.5rem !important;
+}
+
+.gameover-card {
+  padding: 1.25rem 1.75rem !important;
+  gap: 0.7rem !important;
+  max-width: 580px !important;
+}
+
+.gameover-title {
+  font-size: 2rem !important;
+}
+
+.gameover-sub {
+  font-size: 1.05rem !important;
+}
+
+.podium-list {
+  gap: 0.45rem !important;
+  max-height: 270px;
+  overflow-y: auto;
+}
+
+.podium-row {
+  background: #14453a !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  padding: 0.55rem 0.85rem !important;
+}
+
+.podium-row.rank-1 {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+}
+
+.podium-row.rank-1 .podium-score {
+  color: #14453a !important;
+}
+
+/* Player Phone Cards, Clue Box & Slider */
+.player-clue-box {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+}
+
+.player-clue-box .clue-eyebrow {
+  color: #14453a !important;
+}
+
+.spectrum-mini-card {
+  background: #f4ebd9 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+}
+
+.psychic-badge-big {
+  background: #e59f3c !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.dial-range {
+  height: 14px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(90deg, #2ec4b6 0%, #f4ebd9 50%, #d64545 100%) !important;
+  border: 2px solid #111312 !important;
+}
+
+.dial-range::-webkit-slider-thumb {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 4px !important;
+  background: #e59f3c !important;
+  border: 2.5px solid #111312 !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.dial-range::-moz-range-thumb {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 4px !important;
+  background: #e59f3c !important;
+  border: 2.5px solid #111312 !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.locked-banner {
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #111312 !important;
+}
+
+.result-callout {
+  background: #14453a !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #111312 !important;
+}
+
+.result-callout.pts-4 {
+  background: #e59f3c !important;
+  color: #111312 !important;
+}
+.result-callout.pts-4 .rc-pts { color: #111312 !important; }
+
+.result-callout.pts-3 {
+  background: #d64545 !important;
+  color: #f4ebd9 !important;
+}
+.result-callout.pts-3 .rc-pts { color: #f4ebd9 !important; }
+
+.result-callout.pts-2 {
+  background: #2ec4b6 !important;
+  color: #111312 !important;
+}
+.result-callout.pts-2 .rc-pts { color: #111312 !important; }
+
+.final-rank-pill {
+  background: #e59f3c !important;
+  color: #111312 !important;
+  border: 2px solid #111312 !important;
+  border-radius: 4px !important;
+}
+
+/* === DEDUPLICATE CHROME WHEN EMBEDDED INSIDE PARTY HUB === */
+.is-embedded .host-shell {
+  height: 100% !important;
+  min-height: 100% !important;
+  padding: 8px 18px !important;
+  gap: 8px !important;
+}
+
+.is-embedded .qr-block,
 .is-embedded .lang-toggle,
 .is-embedded .room-pill,
-.is-embedded .room-badge,
-.is-embedded .room-code-pill,
-.is-embedded .logo-inline,
-.is-embedded .phone-header,
-.is-embedded .phone-topbar,
 .is-embedded .player-topbar,
-.is-embedded .host-topbar > .btn:last-child,
-.is-embedded .host-topbar__left > button,
-.is-embedded .host-header > button:first-child,
-.is-embedded .host-header-actions > button:last-child,
-.is-embedded .btn-back-lobby,
-.is-embedded .back-lobby-btn,
-.is-embedded .exit-btn {
-  display: none !important;
-}
-
-
-.is-embedded .lang-switch,
 .is-embedded .host-brand > svg,
-.is-embedded .host-brand-title,
-.is-embedded .host-topbar-actions,
-.is-embedded .host-header-left > button,
-.is-embedded .host-topbar-left > button,
-.is-embedded .host-topbar-actions > button[title*="Lobby"],
-.is-embedded .host-topbar-actions > button:last-child,
-.is-embedded .host-header-right .lang-toggle {
+.is-embedded .host-brand-title {
   display: none !important;
 }
 
@@ -1570,7 +2164,7 @@ html, body, #root {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  margin-bottom: 0.4rem !important;
+  margin: 0 !important;
   min-height: 0 !important;
 }
 

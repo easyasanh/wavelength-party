@@ -30,10 +30,11 @@ export default function WavelengthDial({
   target = null,
   revealed = false,
   needleValue = null,
-  needleColor = '#ff2d78',
+  needleColor = '#d64545',
   markers = [], // [{ id, name, color, value, points }]
   interactive = false,
   onChange = null,
+  onDragChange = null,
   leftLabel = '',
   rightLabel = '',
   size = 'large', // 'large' | 'compact'
@@ -61,6 +62,7 @@ export default function WavelengthDial({
   const handlePointerDown = (e) => {
     if (!interactive || !onChange) return;
     draggingRef.current = true;
+    onDragChange?.(true);
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const v = computeValFromPointer(e.clientX, e.clientY);
     if (v !== null) onChange(v);
@@ -73,7 +75,9 @@ export default function WavelengthDial({
   };
 
   const handlePointerUp = () => {
+    if (!draggingRef.current) return;
     draggingRef.current = false;
+    onDragChange?.(false);
   };
 
   // Sort markers so close pins stagger slightly in height
@@ -81,7 +85,7 @@ export default function WavelengthDial({
   const positionedMarkers = sortedMarkers.map((m, idx) => {
     let tier = 0;
     if (idx > 0 && Math.abs(m.value - sortedMarkers[idx - 1].value) < 9) {
-      tier = (idx % 2 === 1) ? 1 : 0;
+      tier = idx % 2 === 1 ? 1 : 0;
     }
     return { ...m, tier };
   });
@@ -115,57 +119,83 @@ export default function WavelengthDial({
             <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY} Z`} />
           </clipPath>
           <radialGradient id={`dial-bg-${uid}`} cx="50%" cy="100%" r="100%">
-            <stop offset="0%" stopColor="#1e2240" />
-            <stop offset="100%" stopColor="#0f1224" />
+            <stop offset="0%" stopColor="#f4ebd9" />
+            <stop offset="100%" stopColor="#e5d6bb" />
           </radialGradient>
           <linearGradient id={`shutter-grad-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#262c52" />
-            <stop offset="100%" stopColor="#141830" />
+            <stop offset="0%" stopColor="#14453a" />
+            <stop offset="100%" stopColor="#0d3129" />
           </linearGradient>
-          <linearGradient id={`rim-grad-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="50%" stopColor="#a855f7" />
-            <stop offset="100%" stopColor="#ff2d78" />
-          </linearGradient>
-          <filter id={`glow-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
-        {/* Outer glow rim */}
+        {/* Outer Boardroom Ink & Ochre Bezel */}
         <path
-          d={`M ${CX - R - 4} ${CY} A ${R + 4} ${R + 4} 0 0 1 ${CX + R + 4} ${CY}`}
+          d={`M ${CX - R - 8} ${CY} A ${R + 8} ${R + 8} 0 0 1 ${CX + R + 8} ${CY}`}
           fill="none"
-          stroke={`url(#rim-grad-${uid})`}
-          strokeWidth="4"
-          opacity="0.75"
+          stroke="#111312"
+          strokeWidth="10"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${CX - R - 5} ${CY} A ${R + 5} ${R + 5} 0 0 1 ${CX + R + 5} ${CY}`}
+          fill="none"
+          stroke="#e59f3c"
+          strokeWidth="3.5"
+          strokeLinecap="round"
         />
 
         {/* Semicircle interior */}
         <g clipPath={`url(#semi-clip-${uid})`}>
-          {/* Dial base */}
+          {/* Cream Paper Dial Face */}
           <path
             d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY} Z`}
             fill={`url(#dial-bg-${uid})`}
           />
 
-          {/* Subtle concentric rings */}
-          <circle cx={CX} cy={CY} r={R * 0.72} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-          <circle cx={CX} cy={CY} r={R * 0.44} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+          {/* Subtle Ink concentric rings */}
+          <circle
+            cx={CX}
+            cy={CY}
+            r={R * 0.72}
+            fill="none"
+            stroke="rgba(17, 19, 18, 0.14)"
+            strokeWidth="1.2"
+            strokeDasharray="3 3"
+          />
+          <circle
+            cx={CX}
+            cy={CY}
+            r={R * 0.44}
+            fill="none"
+            stroke="rgba(17, 19, 18, 0.14)"
+            strokeWidth="1.2"
+            strokeDasharray="3 3"
+          />
 
-          {/* Target Scoring Wedges */}
+          {/* Target Scoring Wedges (Mint 2pt, Crimson 3pt, Ochre 4pt Bullseye) */}
           {target !== null && (
             <g className="dial-target-wedges">
               {/* 2 pts outer band */}
-              <path d={wedgePath(target - 18, target + 18, R)} fill="#38bdf8" opacity="0.88" />
+              <path
+                d={wedgePath(target - 18, target + 18, R)}
+                fill="#2ec4b6"
+                stroke="#111312"
+                strokeWidth="1.5"
+              />
               {/* 3 pts middle band */}
-              <path d={wedgePath(target - 11, target + 11, R)} fill="#ff7a29" opacity="0.94" />
+              <path
+                d={wedgePath(target - 11, target + 11, R)}
+                fill="#d64545"
+                stroke="#111312"
+                strokeWidth="1.5"
+              />
               {/* 4 pts bullseye band */}
-              <path d={wedgePath(target - 4, target + 4, R)} fill="#ffb800" />
+              <path
+                d={wedgePath(target - 4, target + 4, R)}
+                fill="#e59f3c"
+                stroke="#111312"
+                strokeWidth="1.5"
+              />
               {/* Bullseye center line */}
               {(() => {
                 const centerPt = polarToXY(target, R);
@@ -175,10 +205,10 @@ export default function WavelengthDial({
                     y1={CY}
                     x2={centerPt.x}
                     y2={centerPt.y}
-                    stroke="#ffffff"
+                    stroke="#111312"
                     strokeWidth="1.5"
                     strokeDasharray="4 4"
-                    opacity="0.75"
+                    opacity="0.7"
                   />
                 );
               })()}
@@ -190,12 +220,12 @@ export default function WavelengthDial({
                 </text>
               )}
               {label3L && (
-                <text x={label3L.x} y={label3L.y} className="dial-band-num">
+                <text x={label3L.x} y={label3L.y} className="dial-band-num dial-band-light">
                   3
                 </text>
               )}
               {label3R && (
-                <text x={label3R.x} y={label3R.y} className="dial-band-num">
+                <text x={label3R.x} y={label3R.y} className="dial-band-num dial-band-light">
                   3
                 </text>
               )}
@@ -212,7 +242,7 @@ export default function WavelengthDial({
             </g>
           )}
 
-          {/* Animated Shutter Blades */}
+          {/* Animated Shutter Blades (Deep Pine with Ochre & Mint cut-paper arcs) */}
           <g
             className={`dial-shutter-left ${revealed ? 'open' : ''}`}
             style={{ transformOrigin: `${CX}px ${CY}px` }}
@@ -220,15 +250,14 @@ export default function WavelengthDial({
             <path
               d={`M ${CX} ${CY} L ${CX - R - 10} ${CY} A ${R + 10} ${R + 10} 0 0 1 ${CX} ${CY - R - 10} Z`}
               fill={`url(#shutter-grad-${uid})`}
-              stroke="rgba(255,255,255,0.14)"
-              strokeWidth="1.5"
-            />
-            {/* Decorative wave arcs on closed left shutter */}
-            <path
-              d={`M ${CX - 115} ${CY - 22} Q ${CX - 70} ${CY - 68} ${CX - 10} ${CY - 55}`}
-              fill="none"
-              stroke="rgba(56, 189, 248, 0.28)"
+              stroke="#111312"
               strokeWidth="2.5"
+            />
+            <path
+              d={`M ${CX - 115} ${CY - 22} Q ${CX - 70} ${CY - 68} ${CX - 12} ${CY - 55}`}
+              fill="none"
+              stroke="rgba(46, 196, 182, 0.55)"
+              strokeWidth="3"
               strokeLinecap="round"
             />
           </g>
@@ -240,24 +269,32 @@ export default function WavelengthDial({
             <path
               d={`M ${CX} ${CY} L ${CX} ${CY - R - 10} A ${R + 10} ${R + 10} 0 0 1 ${CX + R + 10} ${CY} Z`}
               fill={`url(#shutter-grad-${uid})`}
-              stroke="rgba(255,255,255,0.14)"
-              strokeWidth="1.5"
-            />
-            {/* Decorative wave arcs on closed right shutter */}
-            <path
-              d={`M ${CX + 10} ${CY - 55} Q ${CX + 70} ${CY - 68} ${CX + 115} ${CY - 22}`}
-              fill="none"
-              stroke="rgba(255, 45, 120, 0.28)"
+              stroke="#111312"
               strokeWidth="2.5"
+            />
+            <path
+              d={`M ${CX + 12} ${CY - 55} Q ${CX + 70} ${CY - 68} ${CX + 115} ${CY - 22}`}
+              fill="none"
+              stroke="rgba(229, 159, 60, 0.65)"
+              strokeWidth="3"
               strokeLinecap="round"
             />
           </g>
+
+          {/* Inner border arc */}
+          <path
+            d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`}
+            fill="none"
+            stroke="#111312"
+            strokeWidth="3"
+          />
         </g>
 
         {/* Tick marks around outer edge */}
         {ticks.map((t) => {
-          const inner = polarToXY(t, R - (t === 50 ? 10 : 6));
-          const outer = polarToXY(t, R + 1);
+          const inner = polarToXY(t, R - (t === 50 ? 11 : 7));
+          const outer = polarToXY(t, R);
+          const isClosed = !revealed && target === null;
           return (
             <line
               key={t}
@@ -265,15 +302,21 @@ export default function WavelengthDial({
               y1={inner.y}
               x2={outer.x}
               y2={outer.y}
-              stroke={t === 50 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.32)'}
-              strokeWidth={t === 50 ? 2 : 1.2}
+              stroke={
+                isClosed || !revealed
+                  ? t === 50
+                    ? '#e59f3c'
+                    : 'rgba(244, 235, 217, 0.5)'
+                  : '#111312'
+              }
+              strokeWidth={t === 50 ? 2.5 : 1.6}
             />
           );
         })}
 
         {/* Multi-player reveal pins */}
         {positionedMarkers.map((m) => {
-          const outerR = R + (m.tier === 1 ? 22 : 8);
+          const outerR = R + (m.tier === 1 ? 22 : 9);
           const tip = polarToXY(m.value, outerR);
           const edge = polarToXY(m.value, R);
           return (
@@ -283,35 +326,41 @@ export default function WavelengthDial({
                 y1={CY}
                 x2={edge.x}
                 y2={edge.y}
+                stroke="#111312"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+              />
+              <line
+                x1={CX}
+                y1={CY}
+                x2={edge.x}
+                y2={edge.y}
                 stroke={m.color}
                 strokeWidth="3.5"
                 strokeLinecap="round"
-                opacity="0.92"
               />
               <line
                 x1={edge.x}
                 y1={edge.y}
                 x2={tip.x}
                 y2={tip.y}
-                stroke={m.color}
-                strokeWidth="2"
-                opacity="0.9"
+                stroke="#111312"
+                strokeWidth="2.5"
               />
               <circle
                 cx={tip.x}
                 cy={tip.y}
-                r="8"
+                r="9"
                 fill={m.color}
-                stroke="#090a14"
-                strokeWidth="2"
-                filter={`url(#glow-${uid})`}
+                stroke="#111312"
+                strokeWidth="2.2"
               />
               <text
                 x={tip.x}
                 y={tip.y + 3.5}
                 textAnchor="middle"
-                fill="#090a14"
-                fontSize="8.5"
+                fill="#111312"
+                fontSize="9"
                 fontWeight="900"
               >
                 {(m.name || '?').slice(0, 1).toUpperCase()}
@@ -328,17 +377,25 @@ export default function WavelengthDial({
               y1={CY}
               x2={needleTip.x}
               y2={needleTip.y}
-              stroke={needleColor}
-              strokeWidth="5"
+              stroke="#111312"
+              strokeWidth="8"
               strokeLinecap="round"
-              filter={`url(#glow-${uid})`}
+            />
+            <line
+              x1={CX}
+              y1={CY}
+              x2={needleTip.x}
+              y2={needleTip.y}
+              stroke={needleColor}
+              strokeWidth="4.5"
+              strokeLinecap="round"
             />
             <circle
               cx={needleTip.x}
               cy={needleTip.y}
-              r={interactive ? 11 : 7}
+              r={interactive ? 11 : 7.5}
               fill={needleColor}
-              stroke="#ffffff"
+              stroke="#111312"
               strokeWidth="2.5"
             />
           </g>
@@ -346,18 +403,27 @@ export default function WavelengthDial({
 
         {/* Base bar */}
         <line
+          x1={CX - R - 10}
+          y1={CY}
+          x2={CX + R + 10}
+          y2={CY}
+          stroke="#111312"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <line
           x1={CX - R - 8}
           y1={CY}
           x2={CX + R + 8}
           y2={CY}
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth="3"
+          stroke="#e59f3c"
+          strokeWidth="2"
           strokeLinecap="round"
         />
 
         {/* Center hub */}
-        <circle cx={CX} cy={CY} r="15" fill="#191c34" stroke="rgba(255,255,255,0.35)" strokeWidth="2.5" />
-        <circle cx={CX} cy={CY} r="6" fill={needleTip ? needleColor : '#a855f7'} />
+        <circle cx={CX} cy={CY} r="16" fill="#111312" stroke="#f4ebd9" strokeWidth="2.5" />
+        <circle cx={CX} cy={CY} r="6.5" fill={needleTip ? needleColor : '#e59f3c'} />
       </svg>
 
       {/* Spectrum pole labels underneath the dial */}
