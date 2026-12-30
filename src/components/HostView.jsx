@@ -63,6 +63,11 @@ export default function HostView({
   const [netError, setNetError] = useState('');
   const [revealOpen, setRevealOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const autoStartedRef = useRef(false);
+  const expectedPlayers = useMemo(() => {
+    if (typeof window === 'undefined') return 0;
+    return Number(new URLSearchParams(window.location.search).get('expected')) || 0;
+  }, []);
 
   const netRef = useRef(null);
   const stateRef = useRef(gameState);
@@ -244,6 +249,21 @@ export default function HostView({
     };
   }, [roomCode]);
 
+  // Auto-start when embedded from Lobby (FFA mode; Teams mode stays on roster so host can assign Red/Blue)
+  useEffect(() => {
+    if (!isEmbedded || autoStartedRef.current || gameState.phase !== 'LOBBY') return undefined;
+    if (gameState.settings.mode === 'teams') return undefined;
+    const minNeeded = Math.max(2, expectedPlayers);
+    if (gameState.players.length < minNeeded) return undefined;
+    const timer = setTimeout(() => {
+      if (autoStartedRef.current || stateRef.current.phase !== 'LOBBY') return;
+      if (stateRef.current.settings.mode === 'teams') return;
+      autoStartedRef.current = true;
+      setGameState((prev) => startGame(prev, lang));
+    }, 850);
+    return () => clearTimeout(timer);
+  }, [isEmbedded, expectedPlayers, gameState.phase, gameState.players.length, gameState.settings.mode, lang]);
+
   // Broadcast personalized spoiler-free state to all players
   useEffect(() => {
     const net = netRef.current;
@@ -351,8 +371,12 @@ export default function HostView({
 
       {/* ===================== LOBBY ===================== */}
       {phase === 'LOBBY' && (
-        <main className="host-lobby-grid">
-          {/* Left: QR (standalone only) + Settings */}
+        <main
+          className="host-lobby-grid"
+          style={isEmbedded ? { gridTemplateColumns: '1fr', maxWidth: 720, margin: '0 auto', width: '100%' } : undefined}
+        >
+          {/* Left: QR + Settings (standalone only; Lobby already configures settings when embedded) */}
+          {!isEmbedded && (
           <section className="glass-card lobby-join-panel">
             {!isEmbedded && (
               <div className="qr-block">
@@ -438,6 +462,7 @@ export default function HostView({
               </div>
             </div>
           </section>
+          )}
 
           {/* Right: Players + Start */}
           <section className="glass-card lobby-players-panel">
