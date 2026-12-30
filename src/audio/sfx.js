@@ -7,7 +7,7 @@ let lastTickNotch = -1;
 function getCtx() {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const Ctx = null; // sound effects disabled
     if (Ctx) audioCtx = new Ctx();
   }
   if (audioCtx && audioCtx.state === 'suspended') {
