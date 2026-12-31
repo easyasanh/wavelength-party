@@ -169,7 +169,7 @@ export const SPECTRUM_CARDS = [
   { id: 'f48', deck: 'family', left: { en: 'Messy to Eat', fr: 'Salissant à manger' }, right: { en: 'Tidy to Eat', fr: 'Propre à manger' } },
   { id: 'f49', deck: 'family', left: { en: 'Good for a Crowd', fr: 'Idéal en grand groupe' }, right: { en: 'Best for Two', fr: 'Idéal à deux' } },
   { id: 'f50', deck: 'family', left: { en: 'Forgotten in the Loft', fr: 'Oublié au grenier' }, right: { en: 'Pride of the Living Room', fr: 'Fierté du salon' } },
-  { id: 'f51', deck: 'family', left: { en: 'Quick Weekday Dinner', fr: 'Dîner rapide de semaine' }, right: { en: 'Sunday Roast Feast', fr: 'Grand festin du dimanche' } },
+  { id: 'f51', deck: 'family', left: { en: 'Quick Weekday Dinner', fr: 'Dîner rapide de semaine' }, right: { en: 'Fancy Holiday Feast', fr: 'Grand festin du dimanche' } },
   { id: 'f52', deck: 'family', left: { en: 'Sweet Tooth', fr: 'Bec sucré' }, right: { en: 'Cheese Lover', fr: 'Fan de fromage' } },
   { id: 'f53', deck: 'family', left: { en: 'Best by the Fireplace', fr: 'Parfait au coin du feu' }, right: { en: 'Best on a Rooftop', fr: 'Parfait sur une terrasse' } },
   { id: 'f54', deck: 'family', left: { en: 'Takes Five Minutes', fr: 'Prend cinq minutes' }, right: { en: 'Takes All Weekend', fr: 'Prend tout le week-end' } },
